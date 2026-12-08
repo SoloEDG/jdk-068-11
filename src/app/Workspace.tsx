@@ -44,13 +44,13 @@ export function Workspace() {
               <i />{recording ? '录制中' : studio.mode === 'play' ? '回放中' : '录音室就绪'}
             </span>
             <ExportAction name={delivery.format?.label} running={delivery.running} locked={studio.mode !== 'idle'} progress={delivery.progress}
-              onExport={() => void delivery.exportTake(studio.mix.master, clip.title, studio.take.number)} />
+              onExport={() => void delivery.exportTake(studio.mix.master, clip.title, studio.take.number, studio.picture)} />
           </div>
         </div>
       </header>
       <main>
         <div className="studio-grid">
-          <FilmMonitor time={studio.time} transport={<Transport
+          <FilmMonitor time={studio.time} picture={studio.picture} missing={studio.missing} transport={<Transport
             time={studio.time} mode={studio.mode} locked={delivery.running}
             onPlay={() => void studio.start('play', { start: studio.time >= FILM_DURATION - 0.04 ? 0 : studio.time, end: FILM_DURATION })}
             onRecord={() => void studio.start('record', fullFilm)}
@@ -69,7 +69,8 @@ export function Workspace() {
         </div>
         <div className="review-panel">
           <Timeline cues={clip.cues} time={studio.time} sounds={shownSounds} tracks={studio.visibleMix.tracks}
-            span={span} locked={occupied} take={studio.take.number} compare={studio.compare} hasA={studio.pair.previous !== null}
+            span={span} locked={occupied} take={studio.take.number} compare={studio.compare} hasA={studio.hasA}
+            alignment={studio.alignment} side={studio.side} counterpart={studio.counterpart}
             onCompare={studio.setCompare} onSeek={studio.seek} onSpan={setSpan} />
           <PunchControls selection={span} locked={occupied} previewDisabled={false} onChange={setSpan}
             onPlay={(selected) => void studio.start('play', selected)}

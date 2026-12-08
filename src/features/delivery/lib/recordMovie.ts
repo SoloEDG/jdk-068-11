@@ -1,13 +1,18 @@
-import { FILM_FPS } from '../../../shared/timeline'
+import { FILM_FPS, type Take } from '../../../shared/timeline'
 import { clip, drawFrame } from '../../footage'
 import { toAudioBuffer } from '../../props'
 
-export async function recordMovie(samples: Float32Array, mimeType: string, onProgress: (progress: number) => void) {
+export async function recordMovie(
+  samples: Float32Array,
+  mimeType: string,
+  picture: Take['picture'],
+  onProgress: (progress: number) => void,
+) {
   const screen = document.createElement('canvas')
   screen.width = clip.width
   screen.height = clip.height
-  const picture = screen.getContext('2d')
-  if (!picture) throw new Error('无法创建导出画面。')
+  const graphics = screen.getContext('2d')
+  if (!graphics) throw new Error('无法创建导出画面。')
 
   const context = new AudioContext()
   const audioOutput = context.createMediaStreamDestination()
@@ -26,7 +31,7 @@ export async function recordMovie(samples: Float32Array, mimeType: string, onPro
       videoBitsPerSecond: 3_200_000,
       audioBitsPerSecond: 128_000,
     })
-    drawFrame(picture, 0)
+    drawFrame(graphics, 0, picture)
     const result = new Promise<Blob>((resolve, reject) => {
       recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data) }
       recorder.onerror = () => reject(new Error('成片编码失败，请重试。'))
@@ -41,7 +46,7 @@ export async function recordMovie(samples: Float32Array, mimeType: string, onPro
     source.start(anchor)
     interval = window.setInterval(() => {
       const elapsed = Math.min(clip.duration, context.currentTime - anchor)
-      drawFrame(picture, elapsed)
+      drawFrame(graphics, elapsed, picture)
       onProgress(elapsed / clip.duration)
       if (elapsed >= clip.duration && recorder.state === 'recording') {
         recorder.stop()

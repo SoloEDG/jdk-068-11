@@ -149,8 +149,40 @@ main { padding: 24px clamp(20px, 4vw, 64px) 20px; }
   .transport output em { display: none; }
   .review-panel { margin-top: 12px; }
   .compare-wrap { gap: 4px; }
-  .offset { display: none; }
   .sequence { margin: 0 8px; grid-template-columns: 63px minmax(0, 1fr); }
   .lane-labels > * { padding: 0 5px; font-size: 10px; gap: 6px; }
   .punch-controls { padding: 8px; gap: 8px; }
 }
+
+/* ---- 动作锚点对照条 ---- */
+.align-strip { position: absolute; inset: 0 0 auto 0; height: 100%; z-index: 1; pointer-events: none; }
+.align-cell { position: absolute; top: 0; bottom: 0; min-width: 0; padding: 0; border: 0; border-right: 1px solid #ffffff12; pointer-events: auto; display: block; }
+.align-cell.align-paired { background: #9bb8e80d; }
+.align-cell.align-new { background: linear-gradient(135deg, #f8907226, #f8907214); background-image: repeating-linear-gradient(45deg, #f8907224 0 6px, #f8907210 6px 12px); }
+.align-cell.align-gap { background: repeating-linear-gradient(-45deg, #6b6f852e 0 7px, #6b6f8512 7px 14px); }
+.align-cell-tag { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); font-size: 9px; letter-spacing: .08em; white-space: nowrap; padding: 1px 6px; border-radius: 8px; color: #ffd9cd; background: #7a4036cc; }
+.align-gap .align-cell-tag { color: #d7daea; background: #4a4e63cc; }
+.align-anchor { position: absolute; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: #ffd2c4; box-shadow: 0 0 6px #f89072aa; }
+.align-gap .align-anchor { background: #aab0c8; box-shadow: none; }
+.align-zero { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; }
+.ghost-playhead { position: absolute; inset-block: 0; width: 0; border-left: 1px dashed #bfc5f2aa; pointer-events: none; z-index: 3; }
+.ghost-playhead::before { content: ''; position: absolute; inset: 0 auto auto -4px; width: 8px; height: 8px; border-radius: 50%; background: #bfc5f2; }
+
+/* ---- 缺配遮罩 ---- */
+.film-window[data-missing=true] canvas { filter: saturate(.55) brightness(.72); }
+.missing-overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; background: #10131aa3; text-align: center; padding: 16px; }
+.missing-overlay strong { font-size: 26px; letter-spacing: .32em; padding-left: .32em; color: #ffd2c4; border: 1px solid #f8907280; border-radius: 8px; padding: 8px 18px 8px calc(18px + .32em); background: #7a403640; }
+.missing-overlay span { font-size: 12px; color: #d6d2e6; max-width: 320px; line-height: 1.6; }
+
+/* ---- 平均偏差明细 ---- */
+.offset { display: flex; align-items: baseline; gap: 7px; border: 1px solid #434657; border-radius: 5px; background: #242632; padding: 5px 9px; }
+.offset small { color: var(--muted); font-size: 10px; }
+.offset:hover { background: #2c2f3d; }
+.report-panel { margin: 0 17px; border: 1px solid #3c3f4d; border-radius: 7px; overflow: auto; max-height: 218px; background: #1c1f27; }
+.report-panel table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.report-panel th, .report-panel td { padding: 6px 12px; text-align: left; border-bottom: 1px solid #2e313d; white-space: nowrap; }
+.report-panel th { position: sticky; top: 0; background: #262935; color: var(--muted); font-weight: 600; }
+.report-panel tr[data-scored=false] td { color: #8f93a6; }
+.frame-link { border: 0; padding: 2px 7px; border-radius: 4px; background: #33374b; color: var(--blue); font: 11px var(--mono); }
+.frame-link:hover { background: #44486a; }
+

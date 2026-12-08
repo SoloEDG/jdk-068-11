@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FILM_DURATION, type Sound, type Span, type Tool } from '../../../shared/timeline'
 import { surfaceAt } from '../../footage'
 import { makeMix } from '../../props'
+import { buildAlignment, mapAcross } from '../../review/lib/alignment'
 import { AudioBus } from '../lib/audioBus'
 import { commitPunch, initialPair } from './takes'
 
@@ -18,7 +19,7 @@ export function useStudio() {
   const [time, setTime] = useState(2.32)
   const [mode, setMode] = useState<Mode>('idle')
   const [pair, setPair] = useState(initialPair)
-  const [compare, setCompare] = useState<'A' | 'B'>('B')
+  const [compare, setCompareState] = useState<'A' | 'B'>('B')
   const [power, setPower] = useState(0)
   const [active, setActive] = useState<Tool | null>(null)
   const [liveSounds, setLiveSounds] = useState<Sound[]>([])
@@ -26,10 +27,21 @@ export function useStudio() {
   const bus = useMemo(() => new AudioBus(), [])
   const activeRun = useRef<Run | null>(null)
   const request = useRef(0)
-  const nextId = useRef(100)
+  const nextId = useRef(200)
   const animation = useRef(0)
   const idleLight = useRef(0)
+
+  const hasA = pair.previous !== null
+  // A/B 都只在本录次真实时轴上运行；没有旧录次时强制停在新版。
   const take = compare === 'A' && pair.previous ? pair.previous : pair.current
+  const alignment = useMemo(
+    () => pair.previous ? buildAlignment(pair.previous.anchors, pair.current.anchors) : null,
+    [pair],
+  )
+  const side: 'a' | 'b' = compare === 'A' && pair.previous ? 'a' : 'b'
+  /** 跨录次时码换算结果：null 表示对侧此时没有可对照画面（缺配）。 */
+  const counterpart = alignment ? mapAcross(alignment, side, time) : null
+  const missing = alignment !== null && counterpart === null
   const mix = useMemo(() => makeMix(take.sounds), [take])
   const visibleMix = useMemo(() => {
     if (mode === 'record') return makeMix(liveSounds)
@@ -59,7 +71,12 @@ export function useStudio() {
     const sounds = run.mode === 'punch'
       ? commitPunch(pair.current.sounds, run.sounds, { start: run.span.start, end: clock(run) })
       : run.sounds
-    setPair({ previous: pair.current, current: { number: pair.current.number + 1, sounds } })
+    // 新录次沿用当前画面版本与动作锚点，仅替换声音，锚点对照关系不变。
+    setPair({
+      previous: pair.current,
+      current: { number: pair.current.number + 1, sounds, anchors: pair.current.anchors, picture: pair.current.picture },
+    })
+    setCompareState('B')
     setMessage(run.mode === 'punch' ? '补录已保存，可以切换 A / B 回听。' : '录次已保存，可以切换 A / B 回听。')
   }
 
@@ -67,7 +84,7 @@ export function useStudio() {
     if (activeRun.current || span.end - span.start < 0.04) return
     const token = ++request.current
     setMessage('')
-    if (next !== 'play') setCompare('B')
+    if (next !== 'play') setCompareState('B')
     try {
       const context = await bus.ready()
       if (request.current !== token) return
@@ -117,6 +134,27 @@ export function useStudio() {
     setTime(Math.max(0, Math.min(next, FILM_DURATION)))
   }
 
+  /**
+   * 切换 A / B：只有当前落在 paired 单元（同一动作、相邻锚点一致）时，
+   * 才把播放位置换算到对侧真实时轴；落在新版独有段或空档时保持本侧时码，
+   * 由画面显示缺配，且不播放对侧任何声音。
+   */
+  function setCompare(next: 'A' | 'B') {
+    if (activeRun.current) return
+    if (next === 'A' && !pair.previous) return
+    if (next === compare) return
+    const mapped = alignment ? mapAcross(alignment, side, time) : null
+    setCompareState(next)
+    if (mapped === null) {
+      setMessage(next === 'A'
+        ? '该段是新版独有画面，旧版无对应镜头，标记为缺配，不借用旧纸包声。'
+        : '该段旧版有画面而新版缺配，标记为缺配，不与其他动作混播。')
+      return
+    }
+    setTime(mapped)
+    setMessage('')
+  }
+
   useEffect(() => () => {
     request.current += 1
     cancelAnimationFrame(animation.current)
@@ -125,5 +163,8 @@ export function useStudio() {
     bus.dispose()
   }, [bus])
 
-  return { active, compare, hit, liveSounds, message, mix, mode, pair, power, seek, setCompare, start, stop, take, time, visibleMix }
+  return {
+    active, alignment, compare, counterpart, hasA, hit, liveSounds, message, missing, mix, mode,
+    pair, picture: take.picture, power, seek, setCompare, side, start, stop, take, time, visibleMix,
+  }
 }

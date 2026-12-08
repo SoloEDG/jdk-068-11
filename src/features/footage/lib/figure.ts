@@ -1,4 +1,5 @@
 import { clip } from '../model/clip'
+import type { Take } from '../../../shared/timeline'
 
 function oval(context: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string) {
   context.fillStyle = color
@@ -42,7 +43,7 @@ function walkCycle(time: number) {
   return next + (time - beats[next - 1].time) / (beats[next].time - beats[next - 1].time)
 }
 
-export function performer(context: CanvasRenderingContext2D, time: number) {
+export function performer(context: CanvasRenderingContext2D, time: number, picture: Take['picture'] = 'classic') {
   const x = 365 + (time / 12) * 180
   const phase = walkCycle(time) * Math.PI
   const swing = Math.sin(phase)
@@ -56,6 +57,10 @@ export function performer(context: CanvasRenderingContext2D, time: number) {
   if (time >= 7.04 && time < 8.07) {
     const travel = Math.min(1, (time - 7.04) / 0.34)
     parcel(context, 49, -126 + travel * travel * 107, 0.25 + travel * 0.3)
+  }
+  // 新版镜头：纸包落地（8.07）后停在地面，8.38 被回抓，之后重新回到手中。
+  if (picture === 'retake' && time >= 8.07 && time < 8.38) {
+    parcel(context, 49, -19, 0.55)
   }
   const stride = swing * 32
   stroke(context, [-12, -95 + bob + stoop, -stride * 0.56, -48, -stride, -8], '#273134', 18)
@@ -91,6 +96,7 @@ export function performer(context: CanvasRenderingContext2D, time: number) {
   stroke(context, [26, -195, 29, -193, 27, -190], '#684d46', 2)
   stroke(context, [-16, -200, -3, -216, 18, -213, 36, -205], '#3e4542', 9)
   stroke(context, [-9, -210, 4, -216, 18, -214], '#6c6e5c', 2)
-  if (time < 7.04 || time >= 8.07) parcel(context, 49 + swing * 7, -119, swing * 0.13)
+  const parcelInHand = picture === 'retake' ? time < 7.04 || time >= 8.38 : time < 7.04 || time >= 8.07
+  if (parcelInHand) parcel(context, 49 + swing * 7, -119, swing * 0.13)
   context.restore()
 }

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { Take } from '../../../shared/timeline'
 import { selectFormat, saveMovie } from '../lib/format'
 import { recordMovie } from '../lib/recordMovie'
 
@@ -9,16 +10,18 @@ export function useDelivery() {
   const [message, setMessage] = useState('')
   const busy = useRef(false)
 
-  async function exportTake(samples: Float32Array, title: string, take: number) {
+  async function exportTake(samples: Float32Array, title: string, take: number, picture: Take['picture']) {
     if (!format || busy.current) return
     busy.current = true
     setRunning(true)
     setProgress(0)
     setMessage('')
     try {
-      const blob = await recordMovie(samples, format.mimeType, setProgress)
-      saveMovie(blob, title + ' - 录次 ' + take + '.' + format.extension)
-      setMessage('已导出录次 ' + take + ' 的成片。')
+      // 导出始终沿被选画面版本自己的真实时轴逐帧绘制，不做跨录次重映射。
+      const blob = await recordMovie(samples, format.mimeType, picture, setProgress)
+      const suffix = picture === 'retake' ? '新版' : '旧版'
+      saveMovie(blob, title + ' - 录次 ' + take + '（' + suffix + '）.' + format.extension)
+      setMessage('已按' + suffix + '真实时轴导出录次 ' + take + ' 的成片。')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '无法编码成片，请重试。')
     } finally {
